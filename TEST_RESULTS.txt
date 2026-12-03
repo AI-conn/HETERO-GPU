@@ -1,0 +1,33 @@
+HETERO-GPU v0.1 - test results
+
+1) Simulated/CLI battery (tests/test.sh) on a host without GPUs:
+   9/9 total simulated/CLI checks passed (see git history for full log).
+
+2) Real-hardware acceptance (2026-12-02), CUDA 12.0 + ROCm 7.2,
+   GTX 1050 Ti (sm_61) + Radeon RX 7900 XT (gfx1100):
+
+   discover:
+     cuda:0 NVIDIA GeForce GTX 1050 Ti pci=0000:01:00.0 board=MSI total_MiB=4031 free_MiB=1355 temperature=38C
+     hip:0  Radeon RX 7900 XT         pci=0000:04:00.0 board=0x1eae total_MiB=20464 free_MiB=19612 temperature=72C
+
+   self-test --require-temp cuda:0:
+     PASS exact AXPY elements=1048579 seconds=0.019836 elements/s=5.28623e+07
+   self-test --require-temp hip:0:
+     PASS exact AXPY elements=1048579 seconds=0.047558 elements/s=2.20484e+07
+
+   bench --elements 16777216 --chunk 262144 --require-temp --require-all:
+     cuda:0 elements=11010048 state=available
+     hip:0  elements=5767168 state=available
+     PASS exact AXPY elements=16777216 seconds=0.0625033 elements/s=2.68421e+08
+
+   transfer --mib 16 --require-temp, both directions:
+     cuda:0 -> hip:0 PASS host-staged four-leg roundtrip payload_MiB=16 effective_payload_MiB/s=530.358
+     hip:0 -> cuda:0 PASS host-staged four-leg roundtrip payload_MiB=16 effective_payload_MiB/s=526.146
+
+   verify-hardware.sh: "Hardware checks passed; inspect per-device work counts
+   before claiming concurrent participation."
+
+   Concurrent participation: both devices performed work in the joint run
+   (11010048 + 5767168 elements). Numbers are from one run on one host and are
+   not a benchmark claim; repeat after thermal steady state before comparing
+   vendors.
